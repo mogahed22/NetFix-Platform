@@ -1,31 +1,68 @@
 # NetFix RAN Telco Platform
 
-An end-to-end, enterprise-grade Telecom Radio Access Network (RAN) Drive-Test Data Processing, ML-Powered Anomaly Detection, Interactive Root Cause Analysis (RCA), and Spatial GIS Visualization Platform.
+An end-to-end, enterprise-grade Telecom Radio Access Network (RAN) Drive-Test Data Processing, ML-Powered Anomaly Detection, Interactive Root Cause Analysis (RCA), 4G/5G Site Planning Intelligence, and Spatial GIS Visualization Platform.
 
-The platform processes raw drive-test datasets, performs multi-stage statistical and deep learning anomaly detection, maps root-cause network degradation drivers using a deterministic rule engine, and provides plain-language executive diagnostic narratives via local or cloud LLMs.
+The platform processes raw drive-test datasets and site planning workbooks, performs multi-stage statistical and deep learning anomaly detection, maps root-cause network degradation drivers using a deterministic rule engine, detects physical and frequency PCI clashes, and provides plain-language executive diagnostic narratives via local or cloud LLMs.
 
 ---
 
 ## 📋 Table of Contents
 
+- [⚡ Quick Start Guide (From Clone to Launch)](#-quick-start-guide-from-clone-to-launch)
 - [Overview & Architecture](#-overview--architecture)
 - [Key Features](#-key-features)
 - [Repository Structure](#-repository-structure)
 - [Detailed Component Breakdown](#-detailed-component-breakdown)
   - [1. Web Frontend (`front_end/`)](#1-web-frontend-front_end)
   - [2. NetFix Orchestration Backend (`netfix-backend`)](#2-netfix-orchestration-backend-netfix-backend)
-  - [3. RAN Data Cleaning Service (`ran-cleaning-service`)](#3-ran-data-cleaning-service-ran-cleaning-service)
-  - [4. RAN Anomaly Detection Service (`ran-anomaly-service`)](#4-ran-anomaly-detection-service-ran-anomaly-service)
-  - [5. KPI Labeling & Reason Matching Services](#5-kpi-labeling--reason-matching-services)
+  - [3. Planning Intelligence Backend (`Platform/Planning Intelligence/backend`)](#3-planning-intelligence-backend)
+  - [4. RAN Data Cleaning Service (`ran-cleaning-service`)](#4-ran-data-cleaning-service-ran-cleaning-service)
+  - [5. RAN Anomaly Detection Service (`ran-anomaly-service`)](#5-ran-anomaly-detection-service-ran-anomaly-service)
+  - [6. KPI Labeling & Reason Matching Services](#6-kpi-labeling--reason-matching-services)
 - [System Data Flow](#-system-data-flow)
 - [Prerequisites](#-prerequisites)
-- [Quick Start Guide](#-quick-start-guide)
-  - [Option A: Docker Compose (Recommended)](#option-a-docker-compose-recommended)
-  - [Option B: Standalone / Manual Setup](#option-b-standalone--manual-setup)
+- [Deployment Options](#-deployment-options)
+  - [Option A: Containerized Setup (Recommended)](#option-a-containerized-setup-recommended)
+  - [Option B: Manual / Development Setup](#option-b-manual--development-setup)
 - [API Reference](#-api-reference)
 - [Configuration & Environment Variables](#-configuration--environment-variables)
 - [Data Storage & MongoDB Collections](#-data-storage--mongodb-collections)
 - [Troubleshooting & Logs](#-troubleshooting--logs)
+
+---
+
+## ⚡ Quick Start Guide (From Clone to Launch)
+
+If you want to install, launch, and use the platform immediately without reading the full technical documentation, follow these simple steps:
+
+### Step 1: Clone Repository
+```bash
+git clone https://github.com/mogahed22/NetFix-Platform.git
+cd path/to/the/NetFix-Platform
+```
+
+### Step 2: Verify Prerequisites
+Ensure **Docker** and **Docker Compose** are installed on your machine:
+```bash
+docker --version
+docker compose version
+```
+
+### Step 3: Launch Platform
+Run a single command to build and launch all 6 containerized microservices:
+```bash
+docker compose up -d
+```
+*This starts the Frontend (Nginx + React), Anomaly Backend (FastAPI), Planning Backend (FastAPI), MongoDB, Redis, and Ollama LLM engine.*
+
+### Step 4: Open in Browser
+Navigate to:
+👉 **[http://localhost:5173](http://localhost:5173)**
+
+### Step 5: Select Engineering Portal Role
+When registering or signing in, select your role:
+* 🚀 **Optimization Engineer (RAN Optimization Portal)**: Access drive-test dataset upload (`.pkl`), 19-stage anomaly detection, interactive Plotly visual QC, and DeepSeek-R1 / Llama 3.1 Root Cause Analysis (RCA).
+* 📊 **Planning Engineer (Planning Intelligence Portal)**: Access site workbook reasoning, PCI/frequency clash detection, site expansion, Voronoi cell comparison, and the autonomous OCTO AI agent.
 
 ---
 
@@ -70,9 +107,10 @@ The **NetFix RAN Telco Platform** unifies these tasks into a seamless **Two-Phas
 - 📊 **Advanced Anomaly Fusion:** Blends robust z-scores, P75 expected throughputs, HGB ML models, and PyTorch LSTM sequence predictions.
 - 🗺️ **Interactive GIS Map:** Real-time visualization of drive-test trajectories, cell tower locations (PCI/ECI), signal coverage (RSRP/RSRQ/SINR), and anomaly pinpoints.
 - 🎯 **Rule-Based Root Cause Matching:** Deterministic matching against a 34-reason cellular degradation taxonomy without non-deterministic embedding errors.
-- 🤖 **AI Copilot & Diagnostic Explanations:** Multi-mode assistant (Chat & Deep Reasoning) backed by local Ollama (`llama3.1`) or Anthropic Claude API.
-- 📈 **Visualization Gallery:** Automatically renders and exports PNG/JSON quality plots, KPI boxplots, cumulative distribution functions, and anomaly heatmaps.
-- 🐳 **Containerized Microservices:** Fully orchestrated via Docker Compose with dedicated containers for API, workers, MongoDB, and local LLM runtime.
+- 🤖 **AI Copilot & Diagnostic Explanations:** Multi-mode assistant (Chat & Deep Reasoning) backed by local Ollama (`llama3.1`, `deepseek-r1`) or Anthropic Claude API.
+- 📈 **Visualization Gallery:** Automatically renders and exports PNG and standalone interactive Plotly HTML quality plots, KPI boxplots, cumulative distribution functions, and anomaly heatmaps.
+- 📐 **Planning Intelligence & OCTO Agent:** Site expansion planning, physical & modulo PCI clash detection, Voronoi cell coverage comparison, and autonomous workbook reasoning.
+- 🐳 **100% Containerized Microservices:** Fully orchestrated via Docker Compose with dedicated containers for Frontend (Node.js + Nginx), NetFix Anomaly API, Planning API, MongoDB, Redis, and local Ollama runtime.
 
 ---
 
@@ -80,24 +118,32 @@ The **NetFix RAN Telco Platform** unifies these tasks into a seamless **Two-Phas
 
 ```
 Platform/
-├── front_end/                                 # Web Frontend Application
+├── docker-compose.yml                         # Unified 6-Service Docker Compose Orchestration
+├── README.md                                  # Platform Documentation & Quick Start Guide
+│
+├── front_end/                                 # Web Frontend Application & Container Setup
 │   └── Generate Deliverables/
+│       ├── Dockerfile                         # Multi-Stage Build (Node 20 Builder -> Nginx Runtime)
+│       ├── nginx.conf                         # Reverse Proxy (/api/ -> NetFix Backend, SPA fallback)
 │       ├── src/
-│       │   ├── App.tsx                        # Main React App (Dashboard, RCA, Chat, Visualizations)
+│       │   ├── App.tsx                        # Main Dual-Portal App (Optimization & Planning)
 │       │   ├── InteractiveMapView.tsx         # Leaflet/Custom GIS Interactive Map
 │       │   ├── api.ts                         # REST API integration layer
-│       │   └── index.css                      # Tailwind CSS v4 styling & theme setup
-│       ├── package.json                       # Dependencies (React 19, Vite, Recharts, Lucide)
-│       ├── vite.config.ts                     # Vite bundler configuration
-│       └── tsconfig.json                      # TypeScript configuration
+│       │   └── index.css                      # Tailwind CSS styling & theme setup
+│       ├── package.json                       # React 18, Vite, Recharts, Lucide Dependencies
+│       └── vite.config.ts                     # Vite bundler configuration
+│
+├── Planning Intelligence/                     # RAN Planning & OCTO Agent Module
+│   ├── backend/                               # FastAPI Planning Intelligence Server & OCTO
+│   └── frontend/                              # Planning Intelligence UI components
 │
 └── ran-telco-platform_tar_flag/
     └── ran-telco-platform/                    # Core Backend & Microservices
-        ├── docker-compose.yml                 # Main Docker Compose orchestration spec
+        ├── docker/
+        │   └── netfix-backend/Dockerfile      # FastAPI NetFix Backend Dockerfile
         ├── netfix-backend/                    # Two-Phase FastAPI Orchestration Server & CLI
         │   ├── src/netfix_backend/
-        │   │   ├── api/                       # REST API routers & controllers
-        │   │   ├── cli/                       # Command-line interface (`netfix-backend`)
+        │   │   ├── api/main.py                # REST API routers & auth controllers
         │   │   ├── domain/                    # AnalysisSession domain models
         │   │   ├── infra/                     # MongoDB & In-Memory session repositories
         │   │   ├── orchestration/             # Phase 1 & Phase 2 execution workflows
@@ -106,26 +152,9 @@ Platform/
         │   └── pyproject.toml
         │
         ├── ran-cleaning-service/              # 11-stage modular drive-test cleaning pipeline
-        │   ├── src/ran_cleaning/
-        │   │   ├── cli.py                     # `ran-clean` executable CLI
-        │   │   ├── run_pipeline.py            # Exec-based pipeline runner
-        │   │   └── stages/ (01 to 11)         # Cleaning, profiling, & feature engineering
-        │   └── pyproject.toml
-        │
         ├── ran-anomaly-service/               # 19-stage modular anomaly detection pipeline
-        │   ├── src/ran_anomaly/
-        │   │   ├── cli.py                     # `ran-anomaly` executable CLI
-        │   │   ├── mongo_writer.py            # MongoDB sync writer for anomaly outputs
-        │   │   ├── run_pipeline.py            # Exec-based pipeline runner
-        │   │   └── stages/ (01 to 19)         # Z-scores, ML, PyTorch LSTM, & Fusion layer
-        │   └── pyproject.toml
-        │
         ├── ran-kpi-labeling-service/          # Threshold evaluation service (Good/Acceptable/Poor)
-        ├── ran-reason-matching-service/       # Vector RAG & legacy reason-matching service
-        ├── docker/                            # Custom Dockerfiles for Mongo, Services, & Tools
-        ├── Raw_Data/                          # Input directory for raw `.pkl` drive-test files
-        ├── Reasons_Data/                      # Root cause taxonomy graph definitions
-        └── outputs/                           # Pipeline output files (CSV, Parquet, JSON, PNG)
+        └── ran-reason-matching-service/       # Root cause taxonomy matching
 ```
 
 ---
@@ -134,26 +163,34 @@ Platform/
 
 ### 1. Web Frontend (`front_end/`)
 
-Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **Recharts**, and **Lucide React**.
+Built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS**, **Recharts**, and **Lucide React**, fully containerized using **Node.js** and **Nginx**.
 
-- **User Authentication:** Login and Registration views supporting role-based access (e.g., Optimization Engineer, RF Planner).
-- **Data Ingestion Portal:** Drag-and-drop `.pkl` file uploader with live upload speed (MB/s) and real-time progress indicators.
+- **Containerized Architecture (`platform-frontend`):**
+  - **Multi-stage Dockerfile**: Stage 1 uses `node:20-alpine` to build production Vite assets; Stage 2 bundles static assets into a lightweight `nginx:alpine` runtime.
+  - **Nginx API Reverse Proxy**: `nginx.conf` proxies `/api/` requests directly to `platform-netfix-backend:8000/` and handles SPA client-side routing (`try_files $uri $uri/ /index.html`).
+  - **Large File Support**: Configured `client_max_body_size 1000M` to support large drive-test telemetry datasets up to 1GB.
+- **Dual-Portal Access & User Authentication:** Supports role-based access for **Optimization Engineers** and **Planning Engineers**.
+- **Data Ingestion Portal:** Drag-and-drop file uploader accepting raw `.pkl`, `.pickle`, `.parquet`, and `.csv` telemetry files with live speed (MB/s) and progress tracking.
 - **Executive Dashboard:** High-level overview of total anomalies, severity distribution, cellular KPI averages, and recent analysis sessions.
 - **GIS Trajectory Map:** Interactive map displaying GPS drive-test trajectories, cell tower sites, PCI clusters, and pinpoint anomaly markers with detailed tooltip metadata.
-- **Root Cause Analysis Inspector:** Deep-dive interface for inspecting specific incidents, viewing matched underlying network causes, reviewing key evidence metrics (RSRP, RSRQ, SINR, BLER, CQI, MCS, RB Usage), and reading AI-generated mitigation strategies.
-- **Interactive Visualizations:** Interactive chart gallery displaying generated distribution plots, empirical CDFs, and quality flag counts.
-- **AI Copilot Chat:** Embedded assistant for real-time natural language queries over the dataset, supporting standard mode and step-by-step reasoning mode.
+- **Root Cause Analysis Inspector:** Deep-dive interface for inspecting specific incidents, viewing matched underlying network causes, reviewing key evidence metrics, and reading AI-generated mitigation strategies.
+- **Interactive Visualizations:** Chart gallery displaying generated distribution plots, empirical CDFs, and standalone Plotly HTML figures.
+- **AI Copilot Chat & OCTO Agent:** Embedded assistants for real-time natural language queries over telemetry datasets and site planning workbooks.
 
 ### 2. NetFix Orchestration Backend (`netfix-backend`)
 
-The central coordination engine built with **FastAPI** and **Python 3.10+**.
+The central coordination engine built with **FastAPI** and **Python 3.11**.
 
 - Unifies data cleaning, anomaly detection, threshold evaluation, and AI explanations under a single **Analysis Session**.
-- Exposes both a **REST API** (`http://localhost:8000`) and an administrative **CLI** (`netfix-backend`).
-- Implements deterministic rule-based root cause matching using the condition catalog (`rules/condition_catalog.py`), eliminating flaky LLM classification errors.
-- Connects to local **Ollama** instances (`llama3.1`) or **Anthropic Claude** for narrative generation.
+- Exposes a **REST API** (`http://localhost:8000`) and an administrative **CLI** (`netfix-backend`).
+- Implements deterministic rule-based root cause matching using the condition catalog (`rules/condition_catalog.py`), eliminating non-deterministic LLM classification errors.
+- Connects to local **Ollama** instances (`llama3.1`, `deepseek-r1`) or **Anthropic Claude** for narrative generation.
 
-### 3. RAN Data Cleaning Service (`ran-cleaning-service`)
+### 3. Planning Intelligence Backend (`Platform/Planning Intelligence/backend`)
+
+A specialized service for 4G/5G site planning, PCI clash detection, cell assignment, Voronoi coverage analysis, and workbook reasoning powered by the **OCTO** AI agent (`http://localhost:8001`).
+
+### 4. RAN Data Cleaning Service (`ran-cleaning-service`)
 
 Executes an 11-stage modular pipeline (`ran-clean`):
 
@@ -166,19 +203,19 @@ Executes an 11-stage modular pipeline (`ran-clean`):
 | **09-10** | Filtering & Alias Mapping | Expands event/activity tables, filters LTE-DL records. |
 | **11** | `11_quality_bins_flags...` | Computes quality bins, neighbor cell aggregates, and event-window features. |
 
-### 4. RAN Anomaly Detection Service (`ran-anomaly-service`)
+### 5. RAN Anomaly Detection Service (`ran-anomaly-service`)
 
 Executes a 19-stage statistical, ML, PyTorch LSTM, and multi-layer fusion engine (`ran-anomaly`):
 
 | Stage Range | Focus Area | Key Algorithms & Methods |
 |---|---|---|
 | **01 - 04** | Statistical Scoring | Calculates z-scores, robust estimators, and group-based P75 expected throughputs. |
-| **05 - 07** | Initial RCA & Visual QC | Combines statistical anomaly flags, severity levels, and builds initial handoff tables. |
+| **05 - 07** | Initial RCA & Visual QC | Combines statistical anomaly flags, severity levels, and builds initial handoff tables. Exports Plotly HTML figures. |
 | **08 - 11** | Machine Learning Pipeline | Leakage-safe feature construction, cross-fitting using Histogram Gradient Boosting. |
 | **12 - 14** | PyTorch LSTM Sequences | Sequence construction, PyTorch LSTM-Q50 cross-fitting for temporal anomaly detection. |
 | **15 - 19** | Fusion & Final Incidents | Multi-layer Statistical-ML-LSTM fusion, candidate episode clustering, incident shortlist generation. |
 
-### 5. KPI Labeling & Reason Matching Services
+### 6. KPI Labeling & Reason Matching Services
 
 - **`ran-kpi-labeling-service`:** Evaluates network metrics against standard telecom thresholds:
   - **RSRP:** Good (> -90 dBm), Acceptable (-105 to -90 dBm), Poor (< -105 dBm)
@@ -194,16 +231,16 @@ Executes a 19-stage statistical, ML, PyTorch LSTM, and multi-layer fusion engine
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Optimization Engineer
-    participant FE as React Web UI
-    participant BE as NetFix FastAPI Backend
+    actor User as RAN Engineer
+    participant FE as Nginx / React SPA (5173)
+    participant BE as NetFix Backend (8000)
     participant CS as Cleaning Service (11 Stages)
     participant AS as Anomaly Service (19 Stages)
     participant DB as MongoDB (ran_telco)
-    participant LLM as Ollama / Claude API
+    participant LLM as Ollama / DeepSeek-R1
 
     User->>FE: Upload Drive-Test (.pkl)
-    FE->>BE: POST /api/sessions (Multipart File Upload)
+    FE->>BE: POST /api/sessions (Multipart Upload via Nginx Proxy)
     BE->>CS: Trigger ran-clean pipeline
     CS-->>BE: Cleaned dataset & feature tables
     BE->>AS: Trigger ran-anomaly pipeline
@@ -228,8 +265,6 @@ sequenceDiagram
 
 - **Operating System:** Linux (Ubuntu 20.04/22.04 recommended), macOS, or Windows WSL2.
 - **Containerization:** Docker v24.0+ & Docker Compose v2.20+.
-- **Node.js Environment (for standalone frontend):** Node.js v18.x or v20.x, `pnpm` or `npm`.
-- **Python Environment (for standalone backend):** Python v3.10+, `pip`, virtualenv/conda.
 - **Hardware Recommendations:**
   - **CPU:** 8+ cores recommended for multi-stage ML/LSTM cross-fitting.
   - **RAM:** Minimum 16 GB (32 GB recommended for large pickle files).
@@ -237,76 +272,60 @@ sequenceDiagram
 
 ---
 
-## 🚀 Quick Start Guide
+## 🚀 Deployment Options
 
-### Option A: Docker Compose (Recommended)
+### Option A: Containerized Setup (Recommended)
 
-The entire stack—including MongoDB, local LLM runtime, backend API, and microservices—can be launched with a single command.
+The entire stack—including Frontend, NetFix Anomaly Backend, Planning Intelligence Backend, MongoDB, Redis, and local Ollama LLM runtime—is launched using Docker Compose.
 
-#### 1. Place Data Files
-Place your raw drive-test pickle file inside `./ran-telco-platform_tar_flag/ran-telco-platform/Raw_Data/`:
+#### 1. Start Services
+From the `Platform/` root directory:
 ```bash
-cp /path/to/your/Network_Drive_Test.pkl ./ran-telco-platform_tar_flag/ran-telco-platform/Raw_Data/Network_Drive_Test.pkl
+docker compose up -d
 ```
 
-#### 2. Start Services
-Navigate to the backend platform directory and start Docker Compose:
+#### 2. Verify Running Containers
 ```bash
-cd ran-telco-platform_tar_flag/ran-telco-platform
-
-# Start MongoDB and Ollama LLM service
-docker compose up -d mongo ollama
-
-# Pull required local LLM models (first-time setup)
-docker compose exec ollama ollama pull nomic-embed-text
-docker compose exec ollama ollama pull llama3.1
-
-# Launch the NetFix backend service
-docker compose up -d netfix-backend
+docker compose ps
 ```
+All 6 services will be running:
+- `platform-frontend` (`Port 5173`)
+- `platform-netfix-backend` (`Port 8000`)
+- `platform-planning-backend` (`Port 8001`)
+- `platform-ollama` (`Port 11435`)
+- `platform-mongo` (`Port 27017`)
+- `platform-redis` (`Port 6380`)
 
-#### 3. Start Frontend Development Server
-Navigate to the frontend directory and start Vite:
-```bash
-cd ../../front_end/Generate\ Deliverables
-pnpm install   # or npm install
-pnpm dev       # launches UI at http://localhost:5173 or preview port
-```
-
-#### 4. Access the Application
-- **Web Interface:** `http://localhost:5173`
-- **Interactive API Documentation (Swagger):** `http://localhost:8000/docs`
-- **MongoDB Connection:** `mongodb://localhost:27017`
+#### 3. Access Application
+Open your browser at **[http://localhost:5173](http://localhost:5173)**.
 
 ---
 
-### Option B: Standalone / Manual Setup
+### Option B: Manual / Development Setup
 
-If you prefer to run services directly on your host machine without Docker:
+If you prefer to run services directly on your host machine during development:
 
-#### 1. Install Microservices & Backend
+#### 1. Frontend Development (`npm` / `pnpm`)
+```bash
+cd front_end/Generate\ Deliverables
+npm install
+npm run dev
+```
+
+#### 2. Install Microservices & Backend
 ```bash
 cd ran-telco-platform_tar_flag/ran-telco-platform
 
-# Create and activate a Python virtual environment
+# Create virtual environment
 python3 -m venv venv
 source venv/bin/activate
 
-# Install all Python packages in editable mode
+# Install Python packages in editable mode
 pip install -e ran-cleaning-service
 pip install -e ran-anomaly-service
 pip install -e ran-kpi-labeling-service
 pip install -e ran-reason-matching-service
 pip install -e netfix-backend
-```
-
-#### 2. Run Cleaning & Anomaly Detection manually
-```bash
-# Step 1: Clean raw drive test data
-ran-clean --input Raw_Data/Network_Drive_Test.pkl --output-dir outputs
-
-# Step 2: Run anomaly detection engine
-ran-anomaly --output-dir outputs --mongo-uri mongodb://localhost:27017
 ```
 
 #### 3. Run FastAPI Backend
@@ -318,7 +337,14 @@ uvicorn netfix_backend.api.main:app --host 0.0.0.0 --port 8000 --reload
 
 ## 🌐 API Reference
 
-The backend provides a comprehensive RESTful API exposed at `http://localhost:8000/api`.
+The backend exposes a RESTful API at `http://localhost:5173/api` (proxied to `http://platform-netfix-backend:8000/`).
+
+### Authentication & Users
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/register` | Register a new user profile with role (**Optimization Eng.** or **Planning Eng.**). |
+| `POST` | `/api/auth/login` | Authenticate user credentials and return role-based token. |
+| `POST` | `/api/auth/verify` | Validate session token and check engineering portal permissions. |
 
 ### Session Management
 | Method | Endpoint | Description |
@@ -347,34 +373,34 @@ The backend provides a comprehensive RESTful API exposed at `http://localhost:80
 
 ## ⚙️ Configuration & Environment Variables
 
-Key settings can be configured via environment variables or a `.env` file:
+Key settings configured via `docker-compose.yml` or environment variables:
 
 | Variable | Default Value | Purpose |
 |---|---|---|
 | `RAN_CLEAN_INPUT_FILE` | `/data/raw/Network_Drive_Test.pkl` | Path to raw input pickle file inside container. |
 | `RAN_CLEAN_OUTPUT_DIR` | `/data/outputs` | Output root directory for cleaning artifacts. |
 | `RAN_ANOMALY_OUTPUT_DIR` | `/data/outputs` | Output root directory for anomaly detection artifacts. |
-| `MONGO_URI` | `mongodb://mongo:27017` | MongoDB connection string. |
+| `MONGO_URI` | `mongodb://platform-mongo:27017` | MongoDB connection string. |
 | `MONGO_DB` | `ran_telco` | MongoDB database name. |
 | `LLM_PROVIDER` | `ollama` | Provider for AI explanations (`ollama` or `anthropic`). |
 | `LLM_MODEL` | `llama3.1` | Model name for LLM explanations. |
 | `EMBED_MODEL` | `nomic-embed-text` | Model name for vector embeddings. |
-| `OLLAMA_BASE_URL` | `http://ollama:11434` | Network URL for local Ollama container. |
-| `ANTHROPIC_API_KEY` | *(None)* | API key required only when `LLM_PROVIDER=anthropic`. |
+| `OLLAMA_BASE_URL` | `http://platform-ollama:11434` | Network URL for local Ollama container. |
 | `VITE_API_BASE_URL` | `/api` | Base URL for API requests from the frontend client. |
 
 ---
 
 ## 🗄️ Data Storage & MongoDB Collections
 
-The platform uses **MongoDB 7.0** for structured storage. Ingested collections inside database `ran_telco`:
+The platform uses **MongoDB 7.0** for structured storage inside database `ran_telco`:
 
-1. `analysis_sessions`: Stores full state for each dataset analysis, thresholds, matched causes, and LLM narratives.
-2. `rca_reasons`: Holds the 34-reason cellular degradation taxonomy graph.
-3. `worst_performing_cells_rca_handoff`: Aggregated statistics for underperforming ECI/cell IDs.
-4. `worst_performing_pci_rca_handoff`: Aggregated statistics for underperforming Physical Cell Identities (PCI).
-5. `rca_anomaly_incidents_full_compact`: Complete list of candidate anomaly incidents and feature vectors.
-6. `rca_anomaly_incidents_shortlist_diverse`: Filtered shortlist of high-priority operational incidents.
+1. `users`: User registration credentials, roles, and engineering portal permissions.
+2. `analysis_sessions`: Stores full state for each dataset analysis, thresholds, matched causes, and LLM narratives.
+3. `rca_reasons`: Holds the 34-reason cellular degradation taxonomy graph.
+4. `worst_performing_cells_rca_handoff`: Aggregated statistics for underperforming ECI/cell IDs.
+5. `worst_performing_pci_rca_handoff`: Aggregated statistics for underperforming Physical Cell Identities (PCI).
+6. `rca_anomaly_incidents_full_compact`: Complete list of candidate anomaly incidents and feature vectors.
+7. `rca_anomaly_incidents_shortlist_diverse`: Filtered shortlist of high-priority operational incidents.
 
 ---
 
@@ -385,19 +411,29 @@ The platform uses **MongoDB 7.0** for structured storage. Ingested collections i
 docker compose ps
 ```
 
-### Inspecting Backend Logs
+### Inspecting Container Logs
 ```bash
-docker compose logs -f netfix-backend
+# Frontend Nginx logs
+docker compose logs -f platform-frontend
+
+# NetFix Anomaly Backend logs
+docker compose logs -f platform-netfix-backend
+
+# Planning Intelligence Backend logs
+docker compose logs -f platform-planning-backend
 ```
 
-### Verifying MongoDB Contents
+### Rebuilding a Specific Service
 ```bash
-docker compose exec mongo mongosh ran_telco --eval 'db.analysis_sessions.find({}, {session_id:1, status:1, anomaly_count:1})'
+docker compose up -d --build platform-frontend
 ```
 
-### Wiping & Resetting Database State
+### Stopping & Resetting
 ```bash
-# Stop containers and remove volume
+# Stop all containers
+docker compose down
+
+# Stop and wipe database volumes
 docker compose down -v
 ```
 
@@ -405,4 +441,4 @@ docker compose down -v
 
 ## 📄 License & Attribution
 
-Developed for enterprise RAN optimization, drive-test analytics, and automated telecom network troubleshooting. Built using open-source Python, PyTorch, React, FastAPI, MongoDB, and Ollama technologies.
+Developed for enterprise RAN optimization, drive-test analytics, 4G/5G site planning, and automated telecom network troubleshooting. Built using open-source Python, PyTorch, React, FastAPI, Nginx, MongoDB, Redis, and Ollama technologies.
