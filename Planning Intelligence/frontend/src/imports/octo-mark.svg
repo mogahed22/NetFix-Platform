@@ -1,0 +1,41 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feComponentTransfer in="blur" result="boost">
+        <feFuncA type="linear" slope="0.8"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="boost"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Cyan Soft Ambient Glow -->
+  <circle cx="128" cy="98" r="62" fill="#38BDF8" opacity="0.35" filter="url(#softGlow)"/>
+
+  <!-- Head Circle -->
+  <circle cx="128" cy="98" r="54" fill="#00B4D8"/>
+
+  <!-- Eyes -->
+  <circle cx="108" cy="90" r="7" fill="#081A30"/>
+  <circle cx="148" cy="90" r="7" fill="#081A30"/>
+
+  <!-- Smile -->
+  <path d="M 114 112 C 122 121 134 121 142 112" stroke="#081A30" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+
+  <!-- Tentacle Legs -->
+  <!-- Outer Left -->
+  <path d="M 63 139 C 43 147 29 166 29 188 C 29 201 35 212 48 221" stroke="#00B4D8" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <!-- Mid Left -->
+  <path d="M 91 148 C 72 158 61 173 61 191 C 61 203 67 214 79 223" stroke="#22C55E" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <!-- Center Left Straight -->
+  <path d="M 118 150 V 224" stroke="#38BDF8" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <!-- Center Right Straight -->
+  <path d="M 138 150 V 224" stroke="#2DD4BF" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <!-- Mid Right -->
+  <path d="M 165 148 C 184 158 195 173 195 191 C 195 203 189 214 177 223" stroke="#22C55E" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <!-- Outer Right -->
+  <path d="M 193 139 C 213 147 227 166 227 188 C 227 201 221 212 208 221" stroke="#00B4D8" stroke-width="12" stroke-linecap="round" fill="none"/>
+</svg>
