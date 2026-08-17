@@ -29,29 +29,46 @@ from typing import Any, Callable
 
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5")
 OLLAMA_URL = os.environ.get("OLLAMA_URL") or os.environ.get("OLLAMA_BASE_URL") or "http://platform-ollama:11434"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL") or os.environ.get("CHAT_MODEL") or "qwen2.5:0.5b"
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL") or os.environ.get("CHAT_MODEL") or "qwen3:4b"
 MAX_TOOL_ITERATIONS = 4
 
 REGION_NAMES = {"ALX": "Alexandria", "SIN": "Sinai", "UPP": "Upper Egypt", "DEL": "Delta"}
 
 def _resolve_ollama_model() -> str:
     target_model = DEFAULT_MODEL
+
     try:
         import requests
-        tags_resp = requests.get(f"{OLLAMA_URL}/api/tags", timeout=1.0)
+
+        tags_resp = requests.get(
+            f"{OLLAMA_URL}/api/tags",
+            timeout=3.0,
+        )
+
         if tags_resp.status_code == 200:
             models_data = tags_resp.json().get("models", [])
-            if models_data:
-                installed_names = [m.get("name", "") for m in models_data]
-                for name in installed_names:
-                    if "qwen" in name.lower():
-                        return name
-                for name in installed_names:
-                    if target_model.split(":")[0] in name or target_model == name:
-                        return name
+            installed_names = [m.get("name", "") for m in models_data]
+
+            # 1. Use the explicitly configured model if it exists.
+            if target_model in installed_names:
+                return target_model
+
+            # 2. Try matching the model family if the exact tag differs.
+            target_family = target_model.split(":")[0]
+
+            for name in installed_names:
+                if name.split(":")[0] == target_family:
+                    return name
+
+            # 3. Fall back to the first installed model.
+            if installed_names:
                 return installed_names[0]
+
     except Exception as e:
-        print(f"[OCTO Agent] Model resolution warning: {e}", flush=True)
+        print(
+            f"[OCTO Agent] Model resolution warning: {e}",
+            flush=True,
+        )
 
     return target_model
 
@@ -433,7 +450,7 @@ def _run_ollama(message: str, workbook_path: str, history: list[dict]) -> dict:
             resp = requests.post(
                 f"{OLLAMA_URL}/api/chat",
                 json={"model": active_model, "messages": messages, "tools": _ollama_tool_specs(), "stream": False},
-                timeout=90,
+                timeout=180,
             )
             if resp.status_code == 404:
                 # Target model missing - auto pull and retry
@@ -443,7 +460,7 @@ def _run_ollama(message: str, workbook_path: str, history: list[dict]) -> dict:
                 resp = requests.post(
                     f"{OLLAMA_URL}/api/chat",
                     json={"model": active_model, "messages": messages, "tools": _ollama_tool_specs(), "stream": False},
-                    timeout=90,
+                    timeout=180,
                 )
             resp.raise_for_status()
         except Exception as e:
